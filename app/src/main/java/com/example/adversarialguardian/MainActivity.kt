@@ -28,6 +28,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.core.view.WindowCompat
 
 // adb reverse tcp:8080 tcp:8080 ile emülatörün localhost'u Windows'a tünellendi.
 const val BASE_URL = "https://adversarial-guardian.onrender.com"
@@ -51,13 +53,20 @@ val LEVELS = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Durum çubuğu ikonlarını açık renk yap (koyu zeminde görünsünler).
+        WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = false
         setContent {
             AdversarialGuardianTheme {
+                // Arka plan tüm ekranı (durum çubuğu dahil) kaplar;
+                // içerik systemBarsPadding ile çubukların altında/üstünde kalır.
                 Surface(
-                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                    modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    App()
+                    Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+                        App()
+                    }
                 }
             }
         }
