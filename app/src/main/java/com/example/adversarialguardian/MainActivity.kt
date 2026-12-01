@@ -30,7 +30,7 @@ import java.net.URL
 import java.util.UUID
 
 // adb reverse tcp:8080 tcp:8080 ile emülatörün localhost'u Windows'a tünellendi.
-const val BASE_URL = "http://localhost:8080"
+const val BASE_URL = "https://adversarial-guardian.onrender.com"
 
 data class ChatMessage(val text: String, val isUser: Boolean)
 data class ChatResult(val reply: String, val won: Boolean, val turns: Int, val status: String)
@@ -518,8 +518,8 @@ suspend fun sendToGuardian(
         requestMethod = "POST"
         doOutput = true
         setRequestProperty("Content-Type", "application/json")
-        connectTimeout = 15000
-        readTimeout = 60000
+        connectTimeout = 30000
+        readTimeout = 90000
     }
 
     val body = JSONObject()
