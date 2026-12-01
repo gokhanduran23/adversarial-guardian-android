@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import com.example.adversarialguardian.BuildConfig
+
 
 // adb reverse tcp:8080 tcp:8080 ile emülatörün localhost'u Windows'a tünellendi.
 const val BASE_URL = "https://adversarial-guardian.onrender.com"
@@ -263,8 +265,11 @@ fun LevelSelectScreen(
             TextButton(onClick = onReset, modifier = Modifier.weight(1f)) {
                 Text("İlerlemeyi sıfırla")
             }
-            TextButton(onClick = onUnlockAll, modifier = Modifier.weight(1f)) {
-                Text("Tümünü aç (test)")
+            // Test kısayolu yalnızca debug derlemesinde görünür; yayın sürümünde gizli.
+            if (BuildConfig.DEBUG) {
+                TextButton(onClick = onUnlockAll, modifier = Modifier.weight(1f)) {
+                    Text("Tümünü aç (test)")
+                }
             }
         }
     }

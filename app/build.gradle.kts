@@ -10,7 +10,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.adversarialguardian"
+        applicationId = "com.gokhanduran.adversarialguardian"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -33,6 +33,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
