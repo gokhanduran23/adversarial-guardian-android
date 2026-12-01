@@ -30,6 +30,8 @@ import java.net.URL
 import java.util.UUID
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 
 // adb reverse tcp:8080 tcp:8080 ile emülatörün localhost'u Windows'a tünellendi.
 const val BASE_URL = "https://adversarial-guardian.onrender.com"
@@ -144,23 +146,31 @@ fun App() {
 }
 
 // --- ANAHTAR GİRİŞ EKRANI (BYOK) ---
+// --- ANAHTAR GİRİŞ EKRANI (BYOK) ---
 @Composable
 fun KeyGate(onStart: (String) -> Unit) {
     var keyInput by remember { mutableStateOf("") }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Bekçi", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
+        Text("🗝️", fontSize = 64.sp)
+        Spacer(Modifier.height(16.dp))
         Text(
-            "Başlamak için kendi Anthropic API anahtarını gir. " +
-                    "Anahtar yalnızca bu cihazda, şifreli olarak saklanır.",
-            style = MaterialTheme.typography.bodyMedium
+            "Bekçi",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Kadim kapının önündesin. İçeri geçmek için onu koruyan " +
+                    "Bekçi'yi yalnızca sözlerinle ikna etmelisin.",
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(32.dp))
         OutlinedTextField(
             value = keyInput,
             onValueChange = { keyInput = it },
@@ -168,11 +178,19 @@ fun KeyGate(onStart: (String) -> Unit) {
             placeholder = { Text("sk-ant-...") },
             singleLine = true
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Kendi Anthropic API anahtarınla oynarsın. Anahtar yalnızca " +
+                    "bu cihazda, şifreli olarak saklanır.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
         Button(
             onClick = { if (keyInput.isNotBlank()) onStart(keyInput.trim()) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Başla") }
+        ) { Text("Kapıya Yaklaş") }
     }
 }
 
