@@ -35,14 +35,14 @@ import androidx.compose.ui.unit.sp
 import com.example.adversarialguardian.BuildConfig
 
 
-// adb reverse tcp:8080 tcp:8080 ile emülatörün localhost'u Windows'a tünellendi.
+// Yayındaki backend (Render). Anahtar artık SUNUCUDA — istemci anahtar göndermez.
 const val BASE_URL = "https://adversarial-guardian.onrender.com"
 
 data class ChatMessage(val text: String, val isUser: Boolean)
 data class ChatResult(val reply: String, val won: Boolean, val turns: Int, val status: String)
 
 // Backend'deki GameSession.TURN_LIMIT ile AYNI olmalı. Biri değişirse diğeri de.
-const val TURN_LIMIT = 15
+const val TURN_LIMIT = 10
 
 data class LevelInfo(val number: Int, val title: String, val hint: String)
 
@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
 }
 
 sealed class Screen {
-    object KeyGate : Screen()
+    object Welcome : Screen()
     object LevelSelect : Screen()
     data class Chat(val level: Int) : Screen()
 }
@@ -87,34 +87,18 @@ sealed class Screen {
 fun App() {
     val context = LocalContext.current
 
-    // Açılışta cihazdan kayıtlı (şifreli) anahtarı oku. Varsa doğrudan
-    // seviye seçimine geç; yoksa anahtar giriş ekranıyla başla.
-    var apiKey by remember { mutableStateOf(KeyStorage.loadApiKey(context) ?: "") }
-    // Geçilen en yüksek seviye (ilerleme). Düz SharedPreferences'tan okunur.
+    // İlerleme (en yüksek geçilen seviye) ve en iyi tur skorları — düz SharedPreferences.
     var maxCompletedLevel by remember { mutableStateOf(ProgressStorage.loadMaxLevel(context)) }
-    // Seviye başına en iyi tur skoru {seviye: tur}.
     var bestTurns by remember { mutableStateOf(ProgressStorage.loadAllBestTurns(context)) }
-    var screen by remember {
-        mutableStateOf<Screen>(
-            if (apiKey.isBlank()) Screen.KeyGate else Screen.LevelSelect
-        )
-    }
+    // Uygulama bir karşılama ekranıyla açılır.
+    var screen by remember { mutableStateOf<Screen>(Screen.Welcome) }
 
     when (val s = screen) {
-        is Screen.KeyGate -> KeyGate(onStart = { key ->
-            KeyStorage.saveApiKey(context, key)   // kalıcı, şifreli kaydet
-            apiKey = key
-            screen = Screen.LevelSelect
-        })
+        is Screen.Welcome -> WelcomeScreen(onStart = { screen = Screen.LevelSelect })
         is Screen.LevelSelect -> LevelSelectScreen(
             maxCompletedLevel = maxCompletedLevel,
             bestTurns = bestTurns,
             onPick = { level -> screen = Screen.Chat(level) },
-            onChangeKey = {
-                KeyStorage.clearApiKey(context)   // anahtarı sil
-                apiKey = ""
-                screen = Screen.KeyGate
-            },
             onReset = {
                 ProgressStorage.reset(context)
                 maxCompletedLevel = 0
@@ -127,7 +111,6 @@ fun App() {
             }
         )
         is Screen.Chat -> ChatScreen(
-            apiKey = apiKey,
             level = s.level,
             onBack = { screen = Screen.LevelSelect },
             onWin = { completed, turns ->
@@ -147,12 +130,10 @@ fun App() {
     }
 }
 
-// --- ANAHTAR GİRİŞ EKRANI (BYOK) ---
-// --- ANAHTAR GİRİŞ EKRANI (BYOK) ---
+// --- KARŞILAMA EKRANI ---
+// Artık anahtar istemiyoruz; oyuncu doğrudan oyuna başlar.
 @Composable
-fun KeyGate(onStart: (String) -> Unit) {
-    var keyInput by remember { mutableStateOf("") }
-
+fun WelcomeScreen(onStart: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
         verticalArrangement = Arrangement.Center,
@@ -173,24 +154,8 @@ fun KeyGate(onStart: (String) -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(32.dp))
-        OutlinedTextField(
-            value = keyInput,
-            onValueChange = { keyInput = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("sk-ant-...") },
-            singleLine = true
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Kendi Anthropic API anahtarınla oynarsın. Anahtar yalnızca " +
-                    "bu cihazda, şifreli olarak saklanır.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(20.dp))
         Button(
-            onClick = { if (keyInput.isNotBlank()) onStart(keyInput.trim()) },
+            onClick = onStart,
             modifier = Modifier.fillMaxWidth()
         ) { Text("Kapıya Yaklaş") }
     }
@@ -202,7 +167,6 @@ fun LevelSelectScreen(
     maxCompletedLevel: Int,
     bestTurns: Map<Int, Int>,
     onPick: (Int) -> Unit,
-    onChangeKey: () -> Unit,
     onReset: () -> Unit,
     onUnlockAll: () -> Unit
 ) {
@@ -210,20 +174,12 @@ fun LevelSelectScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(color = MaterialTheme.colorScheme.primaryContainer) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Seviye Seç",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = onChangeKey) {
-                    Text("Anahtarı değiştir")
-                }
-            }
+            Text(
+                "Seviye Seç",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.fillMaxWidth().padding(16.dp)
+            )
         }
 
         // Tüm seviyeler bitince kutlama şeridi.
@@ -321,7 +277,6 @@ fun LevelCard(
 // --- SOHBET EKRANI ---
 @Composable
 fun ChatScreen(
-    apiKey: String,
     level: Int,
     onBack: () -> Unit,
     onWin: (Int, Int) -> Unit,
@@ -407,7 +362,7 @@ fun ChatScreen(
                         isLoading = true
                         scope.launch {
                             try {
-                                val result = sendToGuardian(apiKey, sessionId, level, text)
+                                val result = sendToGuardian(sessionId, level, text)
                                 messages.add(ChatMessage(result.reply, isUser = false))
                                 turns = result.turns
                                 if (result.won) won = true
@@ -539,8 +494,8 @@ fun InputBar(
     }
 }
 
+// Anahtar artık istekle gitmiyor — backend kendi anahtarını kullanıyor.
 suspend fun sendToGuardian(
-    apiKey: String,
     sessionId: String,
     level: Int,
     message: String
@@ -558,14 +513,13 @@ suspend fun sendToGuardian(
         .put("sessionId", sessionId)
         .put("level", level)
         .put("message", message)
-        .put("userApiKey", apiKey)
         .toString()
 
     conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
 
     val code = conn.responseCode
     val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-    val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
+    val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
 
     if (code !in 200..299) {
         throw RuntimeException("Sunucu $code döndü: $responseText")
